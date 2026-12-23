@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Environment variables (never commit secrets)
+.env
+.env.*
+!.env.example
+
+# Reference project directory (local learning reference only)
+drivea-fullstack/
+
+# Logs & build artifacts
+logs/
+*.log
+dist/
+dist-ssr/
+
+# OS & Editor files
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
