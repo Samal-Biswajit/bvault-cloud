@@ -1,6 +1,7 @@
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
+import { initDB } from "./config/db.js";
 
 const app = express();
 
@@ -25,6 +26,14 @@ app.use((err, _req, res, _next) => {
 
 const port = process.env.PORT || 3000;
 
-app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
-});
+// Initialize DB schema before accepting incoming HTTP requests
+initDB()
+    .then(() => {
+        app.listen(port, () => {
+            console.log(`Server running at http://localhost:${port}`);
+        });
+    })
+    .catch((err) => {
+        console.error("Failed to start server:", err.message);
+        process.exit(1);
+    });
