@@ -110,3 +110,14 @@ export const logoutUser = async (_req, res) => {
         return res.status(500).json({ error: error.message });
     }
 };
+
+// Get current authenticated user profile & storage info
+// GET /api/auth/me
+export const getMe = async (req, res) => {
+    try {
+        // req.user is attached by the protect middleware
+        return res.status(200).json({ user: req.user });
+    } catch (error) {
+        return res.status(500).json({ error: error.message });
+    }
+};

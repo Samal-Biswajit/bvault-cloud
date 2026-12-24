@@ -3,6 +3,7 @@ import "dotenv/config";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 import { initDB } from "./config/db.js";
+import authRouter from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -20,6 +21,9 @@ app.use(express.json({ limit: "100mb" }));
 
 // Health check endpoint
 app.get("/", (_req, res) => res.send("bVault Server is Running"));
+
+// Application API routes
+app.use("/api/auth", authRouter);
 
 // Centralized Express error-handling middleware
 app.use((err, _req, res, _next) => {
