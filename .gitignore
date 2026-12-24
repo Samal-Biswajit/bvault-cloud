@@ -7,7 +7,7 @@ node_modules/
 !.env.example
 
 # Reference project directory (local learning reference only)
-drivea-fullstack/
+xdrivea-fullstack/
 
 # Logs & build artifacts
 logs/

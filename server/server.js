@@ -1,6 +1,7 @@
 import express from "express";
 import "dotenv/config";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { initDB } from "./config/db.js";
 
 const app = express();
@@ -13,7 +14,8 @@ const allowedOrigins = (process.env.ORIGINS || "http://localhost:5173")
 
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 
-// Parse JSON request bodies up to 100 MB
+// Parse incoming cookies and JSON request bodies up to 100 MB
+app.use(cookieParser());
 app.use(express.json({ limit: "100mb" }));
 
 // Health check endpoint
