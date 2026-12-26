@@ -8,6 +8,10 @@ node_modules/
 
 # Reference project directory (local learning reference only)
 xdrivea-fullstack/
+drivea-fullstack/
+
+# Vercel deployment metadata
+.vercel/
 
 # Logs & build artifacts
 logs/
