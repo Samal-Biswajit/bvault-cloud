@@ -52,7 +52,7 @@ bvault/
 ### 1. Clone the repository
 
 ```bash
-git clone <your-github-repo-url>
+git clone https://github.com/Samal-Biswajit/bvault-cloud
 cd bvault
 ```
 
