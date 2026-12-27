@@ -137,3 +137,85 @@ export const renameFolder = async (req, res) => {
         return res.status(500).json({ error: error.message });
     }
 };
+
+// Move folder to another directory (or root) and update all descendant materialized paths
+// PATCH /api/folders/:id/move
+export const moveFolder = async (req, res) => {
+    try {
+        const rawTarget = req.body.target_parent ?? req.body.targetParent ?? req.body.target_parent_id;
+        const targetParent = !rawTarget || rawTarget === "null" ? null : rawTarget;
+        const folderId = req.params.id;
+
+        if (targetParent === folderId) {
+            return res.status(400).json({ error: "Cannot move folder into itself." });
+        }
+
+        const [folder] = await sql`
+            SELECT *
+            FROM folders
+            WHERE id = ${folderId} AND owner_id = ${req.user.id} AND is_trashed = false
+        `;
+
+        if (!folder) {
+            return res.status(404).json({ error: "Folder not found." });
+        }
+
+        let newPath = [];
+        if (targetParent) {
+            const [targetFolder] = await sql`
+                SELECT *
+                FROM folders
+                WHERE id = ${targetParent} AND owner_id = ${req.user.id} AND is_trashed = false
+            `;
+
+            if (!targetFolder) {
+                return res.status(404).json({ error: "Target folder not found." });
+            }
+
+            const targetPath = targetFolder.path || [];
+
+            // Block moving a parent folder inside one of its own descendants (prevents cycles)
+            if (targetPath.includes(folderId)) {
+                return res.status(400).json({ error: "Cannot move folder into one of its subfolders." });
+            }
+
+            newPath = [...targetPath, targetFolder.id];
+        }
+
+        // Update the moved folder's immediate parent and materialized ancestor path
+        const [updated] = await sql`
+            UPDATE folders
+            SET parent_id = ${targetParent}, path = ${newPath}, updated_at = NOW()
+            WHERE id = ${folderId} AND owner_id = ${req.user.id}
+            RETURNING *
+        `;
+
+        // Find all nested subfolders that contain folderId anywhere in their path array
+        const descendants = await sql`
+            SELECT id, path
+            FROM folders
+            WHERE ${folderId} = ANY(path::text[]) AND owner_id = ${req.user.id}
+        `;
+
+        // Replace everything up through folderId in each descendant's path with [...newPath, folderId]
+        if (descendants.length > 0) {
+            await Promise.all(
+                descendants.map((desc) => {
+                    const folderIndex = desc.path.findIndex((p) => p === folderId);
+                    const subPath = folderIndex !== -1 ? desc.path.slice(folderIndex + 1) : [];
+                    const updatedPath = [...newPath, folderId, ...subPath];
+
+                    return sql`
+                        UPDATE folders
+                        SET path = ${updatedPath}, updated_at = NOW()
+                        WHERE id = ${desc.id} AND owner_id = ${req.user.id}
+                    `;
+                })
+            );
+        }
+
+        return res.status(200).json({ folder: updated });
+    } catch (error) {
+        return res.status(500).json({ error: error.message });
+    }
+};
